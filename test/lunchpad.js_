@@ -1,0 +1,49 @@
+const { expect } = require("chai");
+const { parseUnits, formatUnits } = require("ethers/lib/utils");
+const { ethers, network } = require("hardhat");
+
+var initialAddresses = {
+    yieldBase: "",
+    launchpad: "",
+    wETH: "",
+}
+var yieldBase, launchpad, wETH;
+
+describe("launchpad contract deploy", function () {
+    it("load contracts", async function () {
+        yieldBase = (await ethers.getContractFactory("YieldBase")).attach(initialAddresses.yieldBase);
+        launchpad = (await ethers.getContractFactory("LaunchPad")).attach(initialAddresses.launchpad);
+        wETH = (await ethers.getContractFactory("WETH")).attach(initialAddresses.wETH);
+    })
+    it("initial config", async function () {
+        var poolData = {
+            tokenAddress: yieldBase.address,
+            paymentToken: wETH.address, // eth
+            tokenAmount: parseUnits(String(15e5)), // 135 
+            price: 90, // 0.00009 eth = 0.135$ //
+            startTime: 300, // 5 minute
+            period: 3600 * 24, // 24 hour
+            isPublicSale: true,
+            hardCap: parseUnits(String(15e5)), // 135 ETH
+            minAmountPerWallet: parseUnits(String(300)), // 5e2/0.045 eth 1/0.00009
+            maxAmountPerWallet: parseUnits(String(4500)) // 0.4 eth
+        }
+
+        var tx = await yieldBase.approve(launchpad.address, toBigNum(1e10))
+        await tx.wait();
+
+        var tx = await launchpad.createPool(
+            poolData.tokenAddress,
+            poolData.paymentToken,
+            poolData.tokenAmount,
+            poolData.price,
+            poolData.startTime,
+            poolData.period,
+            poolData.isPublicSale,
+            poolData.hardCap,
+            poolData.minAmountPerWallet,
+            poolData.maxAmountPerWallet
+        );
+        await tx.wait();
+    });
+})
